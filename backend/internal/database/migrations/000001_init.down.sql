@@ -1,0 +1,15 @@
+DROP VIEW IF EXISTS customer_balances;
+DROP TABLE IF EXISTS stock_movements;
+DROP TABLE IF EXISTS receipt_items;
+DROP TABLE IF EXISTS receipts;
+DROP TABLE IF EXISTS customer_ledger;
+DROP TABLE IF EXISTS sale_items;
+DROP TABLE IF EXISTS sales;
+DROP TABLE IF EXISTS cash_movements;
+DROP TABLE IF EXISTS shifts;
+DROP TABLE IF EXISTS customers;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS settings;
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS users;

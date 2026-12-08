@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+@theme {
+    --color-brand: #245b73;
+    --color-brand-hover: #1b465a;
+    --color-brand-soft: #edf4f7;
+
+    --color-ink: #182629;
+    --color-muted: #64748b;
+
+    --color-surface: #f5f6f7;
+    --color-hero: #f2f4f5;
+    --color-line: #e2e8f0;
+
+    /* Pul holatlari: qarz/kamomad va to‘lov/ortiqcha */
+    --color-debt: #b42318;
+    --color-debt-soft: #fef3f2;
+    --color-paid: #067647;
+    --color-paid-soft: #ecfdf3;
+    --color-warn: #b54708;
+    --color-warn-soft: #fffaeb;
+}
+
+/* Element Plus ranglarini ham moslashtirish
+   (:root:root — lazy yuklanadigan Element Plus stillaridan ustun bo‘lishi uchun) */
+:root:root {
+    --el-color-primary: #245b73;
+    --el-color-primary-dark-2: #1b465a;
+    --el-color-primary-light-3: #668c9d;
+    --el-color-primary-light-5: #92adb9;
+    --el-color-primary-light-7: #bdced5;
+    --el-color-primary-light-8: #d3dee3;
+    --el-color-primary-light-9: #e9eff1;
+}
+
+html {
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background: var(--color-surface);
+    color: var(--color-ink);
+}
+
+/* Pul va miqdorlar ro‘yxatlarda bir tekis turadi */
+.num {
+    font-variant-numeric: tabular-nums;
+}

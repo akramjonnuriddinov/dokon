@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:17
+    container_name: dokon-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dokon
+      POSTGRES_PASSWORD: dokon
+      POSTGRES_DB: dokon
+    ports:
+      - "5441:5432"
+    volumes:
+      - dokon-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dokon"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: dokon-backend
+    restart: unless-stopped
+    environment:
+      PORT: "9098"
+      DATABASE_URL: postgres://dokon:dokon@db:5432/dokon?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: secret
+      CORS_ORIGINS: http://localhost:5174
+      TIMEZONE: Asia/Tashkent
+      DEMO_DATA: ${DEMO_DATA:-true}
+    ports:
+      - "9098:9098"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:24-alpine
+    container_name: dokon-frontend
+    working_dir: /app
+    command: sh -c "corepack enable && corepack prepare pnpm@11.20.0 --activate && pnpm install --frozen-lockfile && pnpm dev --host 0.0.0.0"
+    environment:
+      VITE_PROXY_TARGET: http://backend:9098
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    ports:
+      - "5174:5174"
+    volumes:
+      - ./frontend:/app
+      - dokon-node-modules:/app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  dokon-pgdata:
+  dokon-node-modules:
