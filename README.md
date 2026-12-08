@@ -91,3 +91,9 @@ Payme/Click, online orders, Telegram bot, fiscal receipts, multi-store, AI featu
 
 `test-barcodes/` has PNG barcodes of demo products (and one unknown code) — use "Rasmdan o‘qish" in the
 camera window to test scanning on a computer without a camera.
+
+## Presentation catalogue
+
+`data/presentation-products.csv` has 175 products that local shops really stock (Coca-Cola, Hydrolife, Ahmad Tea,
+Snickers, Ariel, …) with approximate 2026 so‘m prices and starting stock. Load it as the owner via
+Mahsulotlar → Import (CSV), or `POST /api/products-import`. No barcodes: scan the real item in the product form to add one.
