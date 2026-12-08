@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"math"
 	"sync"
@@ -265,9 +267,29 @@ func (s *Store) Settings(ctx context.Context) (map[string]string, error) {
 	}
 	out := map[string]string{}
 	for _, r := range rows {
-		out[r.Key] = r.Value
+		// The table also holds internal values (jwt_secret): only shop settings leave the store.
+		if _, ok := settingKeys[r.Key]; ok {
+			out[r.Key] = r.Value
+		}
 	}
 	return out, nil
+}
+
+// JWTSecret returns the token signing secret kept in the database, creating a
+// random one on first start. Used when JWT_SECRET is not configured.
+func (s *Store) JWTSecret(ctx context.Context) (string, error) {
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	if _, err := s.pool.Exec(ctx,
+		`INSERT INTO settings (key, value) VALUES ('jwt_secret', $1) ON CONFLICT (key) DO NOTHING`,
+		hex.EncodeToString(buf)); err != nil {
+		return "", err
+	}
+	var secret string
+	err := s.pool.QueryRow(ctx, `SELECT value FROM settings WHERE key = 'jwt_secret'`).Scan(&secret)
+	return secret, err
 }
 
 func (s *Store) SaveSettings(ctx context.Context, values map[string]string) (map[string]string, error) {

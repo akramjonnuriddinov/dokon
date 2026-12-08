@@ -18,6 +18,7 @@ import (
 	"dokon/backend/internal/config"
 	"dokon/backend/internal/database"
 	"dokon/backend/internal/store"
+	"dokon/backend/web"
 )
 
 func main() {
@@ -44,6 +45,12 @@ func main() {
 	if err := st.EnsureOwner(ctx, cfg.AdminUsername, cfg.AdminPassword); err != nil {
 		log.Fatalf("ensure owner: %v", err)
 	}
+	jwtSecret := cfg.JWTSecret
+	if jwtSecret == "" {
+		if jwtSecret, err = st.JWTSecret(ctx); err != nil {
+			log.Fatalf("jwt secret: %v", err)
+		}
+	}
 	if cfg.DemoData {
 		if err := st.SeedDemo(ctx); err != nil {
 			log.Fatalf("demo data: %v", err)
@@ -65,8 +72,9 @@ func main() {
 		Addr: ":" + cfg.Port,
 		Handler: api.NewRouter(api.Options{
 			Store:       st,
-			Auth:        auth.NewManager(cfg.JWTSecret),
+			Auth:        auth.NewManager(jwtSecret),
 			StaticDir:   cfg.StaticDir,
+			StaticFS:    web.Dist(),
 			CORSOrigins: cfg.CORSOrigins,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,

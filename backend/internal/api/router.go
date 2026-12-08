@@ -1,8 +1,11 @@
 package api
 
 import (
+	"io/fs"
+	"mime"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -20,9 +23,11 @@ type Handler struct {
 }
 
 type Options struct {
-	Store       *store.Store
-	Auth        *auth.Manager
-	StaticDir   string
+	Store     *store.Store
+	Auth      *auth.Manager
+	StaticDir string
+	// StaticFS is the embedded frontend, used when StaticDir is empty.
+	StaticFS    fs.FS
 	CORSOrigins []string
 }
 
@@ -40,6 +45,9 @@ func NewRouter(opts Options) *gin.Engine {
 		ExposeHeaders: []string{"Content-Disposition"},
 		MaxAge:        5 * time.Minute,
 	}))
+
+	// Health check for the hosting platform (Laravel Cloud probes /up).
+	r.GET("/up", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 
 	loginLimiter := newRateLimiter(20, time.Minute)
 
@@ -118,11 +126,16 @@ func NewRouter(opts Options) *gin.Engine {
 	owner.GET("/reports/stock", h.stockReport)
 
 	r.NoRoute(func(c *gin.Context) {
-		if opts.StaticDir == "" || strings.HasPrefix(c.Request.URL.Path, "/api/") {
+		switch {
+		case strings.HasPrefix(c.Request.URL.Path, "/api/"):
 			failCode(c, store.CodeNotFound)
-			return
+		case opts.StaticDir != "":
+			serveSPA(c, opts.StaticDir)
+		case opts.StaticFS != nil:
+			serveSPAFS(c, opts.StaticFS)
+		default:
+			failCode(c, store.CodeNotFound)
 		}
-		serveSPA(c, opts.StaticDir)
 	})
 
 	return r
@@ -141,4 +154,28 @@ func serveSPA(c *gin.Context, dir string) {
 	}
 	c.Header("Cache-Control", "no-cache")
 	c.File(filepath.Join(dir, "index.html"))
+}
+
+// serveSPAFS is serveSPA for the frontend embedded in the binary.
+func serveSPAFS(c *gin.Context, fsys fs.FS) {
+	name := strings.TrimPrefix(filepath.ToSlash(filepath.Clean("/"+c.Request.URL.Path)), "/")
+	if info, err := fs.Stat(fsys, name); err != nil || info.IsDir() {
+		name = "index.html"
+	}
+	if strings.HasPrefix(name, "assets/") {
+		c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		c.Header("Cache-Control", "no-cache")
+	}
+	// Not http.FileServer: it redirects /index.html to /, which loops here.
+	data, err := fs.ReadFile(fsys, name)
+	if err != nil {
+		failCode(c, store.CodeNotFound)
+		return
+	}
+	ctype := mime.TypeByExtension(path.Ext(name))
+	if ctype == "" {
+		ctype = http.DetectContentType(data)
+	}
+	c.Data(http.StatusOK, ctype, data)
 }

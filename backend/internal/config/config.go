@@ -8,8 +8,9 @@ import (
 )
 
 type Config struct {
-	Port          string
-	DatabaseURL   string
+	Port        string
+	DatabaseURL string
+	// JWTSecret signs tokens; empty means a random one kept in the database.
 	JWTSecret     string
 	AdminUsername string
 	AdminPassword string
@@ -29,7 +30,7 @@ func Load() Config {
 	return Config{
 		Port:          env("PORT", "9098"),
 		DatabaseURL:   env("DATABASE_URL", "postgres://dokon:dokon@localhost:5441/dokon?sslmode=disable"),
-		JWTSecret:     env("JWT_SECRET", "dev-secret-change-me"),
+		JWTSecret:     env("JWT_SECRET", ""),
 		AdminUsername: env("ADMIN_USERNAME", "admin"),
 		AdminPassword: env("ADMIN_PASSWORD", "secret"),
 		StaticDir:     env("STATIC_DIR", ""),

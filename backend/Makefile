@@ -1,6 +1,6 @@
 DB_URL ?= postgres://dokon:dokon@localhost:5441/dokon?sslmode=disable
 
-.PHONY: run sqlc test migrate-up migrate-down migration cert
+.PHONY: web run sqlc test migrate-up migrate-down migration cert
 
 run:
 	go run .
@@ -29,3 +29,9 @@ cert:
 	mkdir -p certs
 	openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout certs/shop.key -out certs/shop.crt \
 		-subj "/CN=dokon" -addext "subjectAltName=IP:$(IP),DNS:localhost"
+
+# Build the frontend and embed it into the Go binary (served when STATIC_DIR is empty)
+web:
+	cd ../frontend && pnpm install --frozen-lockfile && pnpm build
+	find web/dist -mindepth 1 ! -name .gitkeep -exec rm -rf {} +
+	cp -R ../frontend/dist/. web/dist/
